@@ -1,5 +1,10 @@
 # Stargate Visual Volume Meter Add-on
 
+## Stellar Archive maintenance
+
+This repository includes maintenance contract v1. Uninstall removes only the
+marked Visual Volume Meter block and preserves unrelated debug-page changes.
+
 [![Downloads](https://img.shields.io/github/downloads/matelv-x/Visual-Volume-Meter/total?label=downloads)](https://github.com/matelv-x/Visual-Volume-Meter/releases)
 
 Small Visual Volume Meter, add-on for the StargateProject debug page.

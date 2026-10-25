@@ -2,27 +2,25 @@
 set -euo pipefail
 
 TARGET="${1:-/home/pi/sg1_v4/web/debug.htm}"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STATE_FILE="$SCRIPT_DIR/.last_backup_path"
+BEGIN_MARKER="<!-- BEGIN STARGATE VISUAL VOLUME METER ADD-ON -->"
+END_MARKER="<!-- END STARGATE VISUAL VOLUME METER ADD-ON -->"
+[ -f "$TARGET" ] || { echo "ERROR: Target file not found: $TARGET" >&2; exit 1; }
 
-fail() {
-  echo "ERROR: $1" >&2
-  exit 1
-}
+TARGET_ENV="$TARGET" BEGIN_ENV="$BEGIN_MARKER" END_ENV="$END_MARKER" python3 <<'PY'
+from pathlib import Path
+import os
+import re
 
-if [ -f "$STATE_FILE" ]; then
-  BACKUP="$(cat "$STATE_FILE")"
-else
-  BACKUP="$(ls -dt "${TARGET}".bak-volume-meter-* 2>/dev/null | head -n 1 || true)"
-fi
+path = Path(os.environ["TARGET_ENV"])
+begin = os.environ["BEGIN_ENV"]
+end = os.environ["END_ENV"]
+text = path.read_text(encoding="utf-8", errors="replace")
+pattern = re.compile(r"\s*" + re.escape(begin) + r".*?" + re.escape(end) + r"\s*", re.DOTALL)
+updated, count = pattern.subn("\n", text, count=1)
+if count == 0:
+    raise SystemExit("ERROR: Visual Volume Meter marker was not found")
+path.write_text(updated, encoding="utf-8")
+PY
 
-[ -n "${BACKUP:-}" ] || fail "No backup path found"
-[ -f "$BACKUP" ] || fail "Backup file does not exist: $BACKUP"
-
-cp -a "$BACKUP" "$TARGET"
-
-echo "Restored:"
+echo "Visual Volume Meter removed surgically from:"
 echo "  $TARGET"
-echo
-echo "From backup:"
-echo "  $BACKUP"
