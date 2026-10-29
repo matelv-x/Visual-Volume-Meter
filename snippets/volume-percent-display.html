@@ -1,0 +1,48 @@
+<!-- BEGIN STARGATE VOLUME PERCENT DISPLAY -->
+<style>
+  .volume-percent-label {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #ffffff;
+    user-select: none;
+    letter-spacing: 0.5px;
+  }
+</style>
+<div id="volumePercentLabel" class="volume-percent-label">VOL 0%</div>
+<script type="text/javascript">
+  (function() {
+    var refreshTimers = [];
+
+    function parseAudioVolume(rawValue) {
+      if (rawValue === undefined || rawValue === null) return null;
+      if (typeof rawValue === 'number') return Math.max(0, Math.min(100, rawValue));
+      var match = String(rawValue).trim().match(/(\d+)/);
+      if (!match) return null;
+      var parsed = parseInt(match[1], 10);
+      return isNaN(parsed) ? null : Math.max(0, Math.min(100, parsed));
+    }
+
+    function refreshVolumePercent() {
+      $.getJSON('stargate/get/system_info').done(function(data) {
+        var percent = parseAudioVolume(data.audio_volume);
+        if (percent !== null) $('#volumePercentLabel').text('VOL ' + percent + '%');
+      });
+    }
+
+    function scheduleVolumeRefresh() {
+      refreshTimers.forEach(clearTimeout);
+      refreshTimers = [120, 300, 600].map(function(delay) {
+        return setTimeout(refreshVolumePercent, delay);
+      });
+    }
+
+    $(function() {
+      refreshVolumePercent();
+      setInterval(refreshVolumePercent, 2500);
+      $('button[action="volume_up"], button[action="volume_down"]')
+        .off('click.volumePercent')
+        .on('click.volumePercent', scheduleVolumeRefresh);
+    });
+  })();
+</script>
+<!-- END STARGATE VOLUME PERCENT DISPLAY -->

@@ -9,6 +9,8 @@ STAMP="$(date +%Y%m%d_%H%M%S)"
 BACKUP="${TARGET}.bak-volume-meter-${STAMP}"
 BEGIN_MARKER="<!-- BEGIN STARGATE VISUAL VOLUME METER ADD-ON -->"
 END_MARKER="<!-- END STARGATE VISUAL VOLUME METER ADD-ON -->"
+BASE_BEGIN_MARKER="<!-- BEGIN STARGATE VOLUME PERCENT DISPLAY -->"
+BASE_END_MARKER="<!-- END STARGATE VOLUME PERCENT DISPLAY -->"
 
 fail() {
   echo "ERROR: $1" >&2
@@ -25,7 +27,7 @@ fi
 cp -a "$TARGET" "$BACKUP"
 echo "$BACKUP" > "$STATE_FILE"
 
-TARGET_ENV="$TARGET" SNIPPET_ENV="$SNIPPET" SNIPPET_SOURCE_ENV="$SNIPPET_SOURCE" INSTALLER_ENV="$0" BEGIN_ENV="$BEGIN_MARKER" END_ENV="$END_MARKER" python3 <<'PY'
+TARGET_ENV="$TARGET" SNIPPET_ENV="$SNIPPET" SNIPPET_SOURCE_ENV="$SNIPPET_SOURCE" INSTALLER_ENV="$0" BEGIN_ENV="$BEGIN_MARKER" END_ENV="$END_MARKER" BASE_BEGIN_ENV="$BASE_BEGIN_MARKER" BASE_END_ENV="$BASE_END_MARKER" python3 <<'PY'
 from pathlib import Path
 import os
 import re
@@ -37,6 +39,8 @@ snippet_source = os.environ["SNIPPET_SOURCE_ENV"]
 installer = Path(os.environ["INSTALLER_ENV"])
 begin = os.environ["BEGIN_ENV"]
 end = os.environ["END_ENV"]
+base_begin = os.environ["BASE_BEGIN_ENV"]
+base_end = os.environ["BASE_END_ENV"]
 embedded_begin = "__VISUAL_VOLUME_METER_SNIPPET_BEGIN__"
 embedded_end = "__VISUAL_VOLUME_METER_SNIPPET_END__"
 
@@ -55,6 +59,8 @@ else:
 
 pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.DOTALL)
 html = pattern.sub("", html)
+base_pattern = re.compile(re.escape(base_begin) + r".*?" + re.escape(base_end), re.DOTALL)
+html = base_pattern.sub("", html)
 
 volume_up_button = re.compile(
     r'(<button\b[^>]*\baction=["\']volume_up["\'][^>]*>.*?</button>)',
