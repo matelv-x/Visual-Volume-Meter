@@ -62,6 +62,58 @@ html = pattern.sub("", html)
 base_pattern = re.compile(re.escape(base_begin) + r".*?" + re.escape(base_end), re.DOTALL)
 html = base_pattern.sub("", html)
 
+# Migrate the original, unmarked Visual Volume Meter implementation.  That
+# version wrapped both buttons and the meter in one block and kept its script
+# near the end of the page.  Reapplying the marked add-on on top of it created
+# duplicate IDs, duplicate polling loops and a broken button layout.
+sound_section_pattern = re.compile(
+    r'(<h4\b[^>]*>\s*Sound\s*&(?:amp;)?\s*Volume\s*</h4>)(.*?)(?=\s*<hr\s*/?>)',
+    re.IGNORECASE | re.DOTALL,
+)
+sound_match = sound_section_pattern.search(html)
+if sound_match and (
+    'id="volumeMeter"' in sound_match.group(2)
+    or "id='volumeMeter'" in sound_match.group(2)
+    or 'id="volumeMeterLabel"' in sound_match.group(2)
+    or "id='volumeMeterLabel'" in sound_match.group(2)
+):
+    button_pattern = re.compile(
+        r'<button\b[^>]*\baction=["\'](volume_(?:up|down))["\'][^>]*>.*?</button>',
+        re.IGNORECASE | re.DOTALL,
+    )
+    buttons = {}
+    for button_match in button_pattern.finditer(sound_match.group(2)):
+        buttons[button_match.group(1).lower()] = button_match.group(0).strip()
+    if set(buttons) != {"volume_down", "volume_up"}:
+        print("ERROR: Legacy volume controls could not be migrated safely", file=sys.stderr)
+        sys.exit(1)
+
+    indent_match = re.search(r'\n([ \t]*)<', sound_match.group(2))
+    indent = indent_match.group(1) if indent_match else "        "
+    canonical_controls = (
+        sound_match.group(1)
+        + "\n"
+        + indent
+        + buttons["volume_down"]
+        + "\n"
+        + indent
+        + buttons["volume_up"]
+        + "\n"
+    )
+    html = html[:sound_match.start()] + canonical_controls + html[sound_match.end():]
+
+# Remove any unmarked legacy polling script left after the control migration.
+# The marked script was already removed above, so this only targets the old
+# standalone implementation.
+legacy_script_pattern = re.compile(
+    r'\s*(?:<!--\s*REAL\s+AUDIO\s+VOLUME\s+METER\s*-->\s*)?'
+    r'<script\b[^>]*>'
+    r'(?:(?!</script>).)*?function\s+initialize_real_volume_meter\s*\('
+    r'(?:(?!</script>).)*?</script>\s*',
+    re.IGNORECASE | re.DOTALL,
+)
+html = legacy_script_pattern.sub("\n", html)
+
 volume_up_button = re.compile(
     r'(<button\b[^>]*\baction=["\']volume_up["\'][^>]*>.*?</button>)',
     re.IGNORECASE | re.DOTALL,
@@ -76,6 +128,20 @@ elif "</html>" in html:
     html = html.replace("</html>", snippet + "\n</html>", 1)
 else:
     html = html.rstrip() + "\n\n" + snippet + "\n"
+
+checks = {
+    "visual add-on marker": html.count(begin),
+    "volume meter ID": len(re.findall(r'id=["\']volumeMeter["\']', html)),
+    "volume meter label ID": len(re.findall(r'id=["\']volumeMeterLabel["\']', html)),
+    "Volume Down button": len(re.findall(r'<button\b[^>]*\baction=["\']volume_down["\']', html, re.IGNORECASE)),
+    "Volume Up button": len(re.findall(r'<button\b[^>]*\baction=["\']volume_up["\']', html, re.IGNORECASE)),
+    "meter initializer": len(re.findall(r'function\s+initialize_real_volume_meter\s*\(', html)),
+}
+bad_checks = [name for name, count in checks.items() if count != 1]
+if bad_checks:
+    details = ", ".join(f"{name}={checks[name]}" for name in bad_checks)
+    print(f"ERROR: Visual Volume Meter validation failed: {details}", file=sys.stderr)
+    sys.exit(1)
 
 target.write_text(html, encoding="utf-8")
 PY
