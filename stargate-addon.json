@@ -4,6 +4,11 @@
   "id": "visual-volume-meter",
   "name": "Visual Volume Meter",
   "repository": "matelv-x/Visual-Volume-Meter",
+  "update_notes": [
+    "Fixes duplicate volume meters and the stale second VOL 0% label on gates with the older unmarked layout.",
+    "Restores the standard Volume Down and Volume Up button order and keeps the meter on its own row.",
+    "Makes repeated updates idempotent so they cannot add duplicate IDs or polling loops."
+  ],
   "platforms": ["v4"],
   "detect": {"all": [{"path": "web/debug.htm", "contains": "BEGIN STARGATE VISUAL VOLUME METER ADD-ON"}]},
   "install": {"argv": ["./install.sh", "{web_root}/debug.htm"], "timeout": 900},
