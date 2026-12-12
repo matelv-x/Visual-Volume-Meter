@@ -4,6 +4,8 @@
 
 This repository includes maintenance contract v1. Uninstall removes only the
 marked Visual Volume Meter block and preserves unrelated debug-page changes.
+Updates are idempotent and migrate the older unmarked meter layout, preventing
+duplicate percentage labels, polling loops, and displaced volume buttons.
 
 [![Downloads](https://img.shields.io/github/downloads/matelv-x/Visual-Volume-Meter/total?label=downloads)](https://github.com/matelv-x/Visual-Volume-Meter/releases)
 
